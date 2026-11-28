@@ -1,0 +1,49 @@
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: #fff;
+  transition: transform 0.55s cubic-bezier(0.7, 0, 0.3, 1);
+  will-change: transform;
+}
+.splash--leaving { transform: translateY(-100%); }
+
+.splash__row { display: flex; align-items: center; }
+
+/* name opens up from the left of the logo, pushing the logo to the right */
+.splash__name {
+  display: grid;
+  grid-template-columns: 0fr;
+  animation: name-open 0.8s 1.45s cubic-bezier(0.2, 0.9, 0.2, 1) forwards;
+}
+.splash__name span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: clamp(30px, 8vw, 46px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  padding-right: 14px;
+  transform: translateX(-40px);
+  animation: name-slide 0.8s 1.45s cubic-bezier(0.2, 0.9, 0.2, 1) forwards;
+}
+
+.splash__logo {
+  display: grid;
+  animation: logo-drop 1.35s both;
+}
+
+@keyframes logo-drop {
+  0%   { transform: translateY(-100vh); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
+  42%  { transform: translateY(0) scale(1.14, 0.86); animation-timing-function: ease-out; }
+  50%  { transform: translateY(0) scale(1, 1); animation-timing-function: ease-out; }
+  64%  { transform: translateY(-84px); animation-timing-function: ease-in; }
+  76%  { transform: translateY(0) scale(1.07, 0.93); animation-timing-function: ease-out; }
+  84%  { transform: translateY(-26px); animation-timing-function: ease-in; }
+  92%  { transform: translateY(0) scale(1.03, 0.97); animation-timing-function: ease-out; }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+@keyframes name-open { to { grid-template-columns: 1fr; } }
+@keyframes name-slide { to { transform: translateX(0); } }

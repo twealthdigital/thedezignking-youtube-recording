@@ -1,0 +1,60 @@
+:root {
+  --red: #ff0000;
+  --red-deep: #cc0000;
+  --red-soft: #fff1f1;
+  --ink: #0f0f0f;
+  --muted: #606060;
+  --line: #ececef;
+  --well: #f4f4f6;
+  --bg: #ffffff;
+
+  --r-lg: 16px;
+  --r-md: 12px;
+  --r-sm: 10px;
+
+  /* solid morphism: flat opaque colors, crisp borders, hard bottom edges. no blur, no soft glow */
+  --raise: 0 4px 0 #dcdce2;
+  --raise-sm: 0 3px 0 #dcdce2;
+  --raise-red: 0 4px 0 var(--red-deep);
+  --press: 0 0 0 #dcdce2;
+  --press-red: 0 0 0 var(--red-deep);
+
+  --nav-w: 92px;
+  --bar-h: 62px;
+  font-family: 'Outfit', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent; /* no blue flash on touch */
+  overscroll-behavior-y: none;
+}
+
+a, button, input, [role='slider'], [tabindex] {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+}
+
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; padding: 0; touch-action: manipulation; }
+h1, h2, h3, p, ol, ul { margin: 0; padding: 0; }
+ol, ul { list-style: none; }
+img { display: block; max-width: 100%; }
+code { background: var(--well); padding: 2px 6px; border-radius: 6px; font-size: 0.9em; }
+
+:focus { outline: none; }
+:focus-visible { outline: 3px solid var(--red); outline-offset: 3px; border-radius: 10px; }
+
+.page-loading { min-height: 50vh; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
