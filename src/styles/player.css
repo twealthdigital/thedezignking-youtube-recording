@@ -5,7 +5,6 @@
   border-radius: var(--r-lg);
   overflow: hidden;
   border: 1px solid var(--line);
-  box-shadow: var(--raise);
   user-select: none;
   -webkit-user-select: none;
 }
@@ -26,10 +25,7 @@
   border-radius: 18px;
   background: var(--red);
   color: #fff;
-  box-shadow: var(--raise-red);
-  transition: box-shadow 0.12s ease;
-}
-.player__big:active { box-shadow: var(--press-red); }
+  }
 
 .player__spinner {
   position: absolute;
@@ -69,7 +65,7 @@
   padding: 10px 12px 8px;
   background: #fff;
   border-radius: 14px;
-  box-shadow: 0 4px 0 #c4c4cb;
+  border: 1px solid var(--line);
   transform: translateY(calc(100% + 16px));
   pointer-events: none;
   transition: transform 0.22s ease;
@@ -90,12 +86,11 @@
   border-radius: 10px;
   background: #fff;
   color: var(--ink);
-  box-shadow: var(--raise-sm);
-  transition: transform 0.1s ease, box-shadow 0.1s ease;
+  border: 1px solid var(--line);
+  transition: transform 0.1s ease;
 }
-.pbtn:active { transform: translateY(3px); box-shadow: var(--press); }
-.pbtn--red { background: var(--red); color: #fff; box-shadow: var(--raise-red); }
-.pbtn--red:active { box-shadow: var(--press-red); }
+.pbtn:active { transform: scale(0.97); }
+.pbtn--red { background: var(--red); color: #fff; }
 .pbtn--text { font-weight: 700; font-size: 14px; }
 
 /* seek */
@@ -113,7 +108,7 @@
   border-radius: 50%;
   background: #fff;
   border: 3px solid var(--red);
-  box-shadow: 0 2px 0 var(--red-deep);
+  
 }
 
 /* volume */
@@ -133,7 +128,7 @@
   gap: 4px;
   background: #fff;
   border-radius: 14px;
-  box-shadow: 0 4px 0 #c4c4cb;
+  border: 1px solid var(--line);
 }
 .speed-menu button { width: 64px; height: 36px; border-radius: 8px; font-weight: 600; }
 .speed-menu button.is-active { background: var(--red); color: #fff; }

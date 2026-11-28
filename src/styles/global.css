@@ -12,12 +12,7 @@
   --r-md: 12px;
   --r-sm: 10px;
 
-  /* solid morphism: flat opaque colors, crisp borders, hard bottom edges. no blur, no soft glow */
-  --raise: 0 4px 0 #dcdce2;
-  --raise-sm: 0 3px 0 #dcdce2;
-  --raise-red: 0 4px 0 var(--red-deep);
-  --press: 0 0 0 #dcdce2;
-  --press-red: 0 0 0 var(--red-deep);
+  /* flat, solid, normal: no 3D, no shadows */
 
   --nav-w: 92px;
   --bar-h: 62px;
