@@ -37,6 +37,8 @@ export default function Watch() {
             src={part.src}
             title={`${item.title} ${part.title}`}
             storageKey={`${item.id}/${part.id}`}
+            sources={part.sources}
+            rotate={part.rotate}
             onEnded={next ? goNext : undefined}
           />
           <h1 className="watch__title">

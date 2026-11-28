@@ -22,3 +22,18 @@ Class 1 goes first; add new classes at the bottom. Optional: `thumbnail: '/thumb
 - Don't host 5GB files on Vercel/Netlify static hosting (hard size limits). Use storage
   like Cloudflare R2, Bunny, S3, or a VPS, and paste the full URL in `src`.
 - The host must allow range requests (so people can skip around) and CORS is not needed for plain playback.
+
+## Player: rotate + quality
+- **Rotate button** (and the `R` key) turns the picture 90° clockwise each press; four presses is a full 360° back to normal.
+  For a video recorded sideways, set `rotate: 90` on its part in `classes.ts` (Class 1 Part 1 already has it).
+  The viewer's own rotation is remembered per video.
+- **Quality menu** has *Auto* plus fixed qualities. Three ways to feed it:
+  1. **HLS (best, true auto)**: `scripts/make-hls.sh part1.mp4 class-1-part-1 cw` makes 1080/720/480/360p,
+     then use `src: '/videos/class-1-part-1/master.m3u8'`. The player follows each viewer's speed automatically
+     (hls.js, loaded only when an HLS video is opened; iPhone Safari uses its built-in HLS).
+  2. **Several mp4 files**: add `sources: [{ label: '720p', height: 720, src: '...' }, ...]` to a part.
+     *Auto* picks by the viewer's connection and drops a level if playback keeps stalling.
+  3. **One mp4**: plays as is; the menu says there is only one version.
+
+## Keep big videos out of git
+`public/videos/*` is git-ignored. Upload videos to storage (R2, Bunny, S3, VPS) and put the URL in `src`.

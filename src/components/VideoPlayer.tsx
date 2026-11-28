@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Icon from './Icons';
 import SeekBar from './SeekBar';
+import { AUTO, useVideoSource } from '../hooks/useVideoSource';
+import type { Rotation, VideoSource } from '../data/classes';
 import { formatTime } from '../utils/format';
 import { store } from '../utils/storage';
 
@@ -9,13 +11,17 @@ interface VideoPlayerProps {
   title: string;
   /** unique per video, used to remember where the viewer stopped */
   storageKey: string;
+  /** several qualities of the same video (optional) */
+  sources?: VideoSource[];
+  /** clockwise degrees to turn the picture by default (optional) */
+  rotate?: Rotation;
   onEnded?: () => void;
 }
 
 const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
 const HIDE_AFTER_MS = 2800;
 
-export default function VideoPlayer({ src, title, storageKey, onEnded }: VideoPlayerProps) {
+export default function VideoPlayer({ src, title, storageKey, sources, rotate = 0, onEnded }: VideoPlayerProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const hideTimer = useRef<number>();
@@ -34,8 +40,22 @@ export default function VideoPlayer({ src, title, storageKey, onEnded }: VideoPl
   const [uiVisible, setUiVisible] = useState(true);
   const [isFull, setIsFull] = useState(false);
   const [speedOpen, setSpeedOpen] = useState(false);
+  const [qualityOpen, setQualityOpen] = useState(false);
 
   const posKey = `tdk:pos:${storageKey}`;
+  const rotKey = `tdk:rot:${storageKey}`;
+
+  // quarter-turns the viewer added on top of the video's default rotation
+  const [turns, setTurns] = useState(() => Number(store.get(rotKey)) || 0);
+  const degrees = rotate + turns * 90;
+  const sideways = degrees % 180 !== 0;
+
+  const { options, selected, setQuality, activeLabel, resume } = useVideoSource(
+    videoRef,
+    src,
+    sources,
+    () => { setError(true); setWaiting(false); },
+  );
 
   const wake = useCallback(() => {
     setUiVisible(true);
@@ -44,6 +64,7 @@ export default function VideoPlayer({ src, title, storageKey, onEnded }: VideoPl
       if (videoRef.current && !videoRef.current.paused) {
         setUiVisible(false);
         setSpeedOpen(false);
+        setQualityOpen(false);
       }
     }, HIDE_AFTER_MS);
   }, []);
@@ -106,6 +127,20 @@ export default function VideoPlayer({ src, title, storageKey, onEnded }: VideoPl
     setSpeedOpen(false);
   };
 
+  // each press spins the picture another 90° clockwise; four presses = a full 360° back to start
+  const spin = useCallback(() => {
+    setTurns((t) => {
+      const next = t + 1;
+      store.set(rotKey, String(next % 4));
+      return next;
+    });
+  }, [rotKey]);
+
+  const chooseQuality = (id: string) => {
+    setQuality(id);
+    setQualityOpen(false);
+  };
+
   // single tap = play/pause, double tap left/right = skip 10s, double tap middle = fullscreen
   const onSurfaceClick = (e: React.MouseEvent<HTMLDivElement>) => {
     wake();
@@ -136,6 +171,7 @@ export default function VideoPlayer({ src, title, storageKey, onEnded }: VideoPl
       case 'l': skip(10); break;
       case 'm': toggleMute(); break;
       case 'f': toggleFullscreen(); break;
+      case 'r': spin(); break;
       default: return;
     }
     wake();
@@ -145,6 +181,14 @@ export default function VideoPlayer({ src, title, storageKey, onEnded }: VideoPl
     const v = videoRef.current!;
     setDuration(v.duration);
     setWaiting(false);
+    const r = resume.current;
+    if (r) {
+      // quality was just switched: carry on from the same second
+      resume.current = null;
+      v.currentTime = r.time;
+      if (r.play) void v.play().catch(() => undefined);
+      return;
+    }
     const saved = Number(store.get(posKey));
     if (saved > 5 && saved < v.duration - 8) v.currentTime = saved; // resume where they stopped
   };
@@ -179,7 +223,11 @@ export default function VideoPlayer({ src, title, storageKey, onEnded }: VideoPl
       <video
         ref={videoRef}
         className="player__video"
-        src={src}
+        style={{
+          transform: `translate(-50%, -50%) rotate(${degrees}deg)`,
+          width: sideways ? '100cqh' : '100cqw',
+          height: sideways ? '100cqw' : '100cqh',
+        }}
         preload="metadata"
         playsInline
         onLoadedMetadata={onLoadedMetadata}
@@ -254,7 +302,7 @@ export default function VideoPlayer({ src, title, storageKey, onEnded }: VideoPl
           </div>
 
           <div className="player__speed">
-            <button className="pbtn pbtn--text" onClick={() => setSpeedOpen((o) => !o)} aria-label="Playback speed">
+            <button className="pbtn pbtn--text" onClick={() => { setQualityOpen(false); setSpeedOpen((o) => !o); }} aria-label="Playback speed">
               {rate}x
             </button>
             {speedOpen && (
@@ -269,6 +317,39 @@ export default function VideoPlayer({ src, title, storageKey, onEnded }: VideoPl
               </ul>
             )}
           </div>
+
+          <div className="player__quality">
+            <button
+              className="pbtn pbtn--text pbtn--small"
+              onClick={() => { setSpeedOpen(false); setQualityOpen((o) => !o); }}
+              aria-label="Video quality"
+              aria-haspopup="menu"
+              aria-expanded={qualityOpen}
+            >
+              {selected === AUTO ? 'Auto' : activeLabel || 'Auto'}
+            </button>
+            {qualityOpen && (
+              <ul className="speed-menu quality-menu" role="menu">
+                <li>
+                  <button role="menuitemradio" aria-checked={selected === AUTO} className={selected === AUTO ? 'is-active' : ''} onClick={() => chooseQuality(AUTO)}>
+                    Auto{selected === AUTO && activeLabel ? ` · ${activeLabel}` : ''}
+                  </button>
+                </li>
+                {options.map((o) => (
+                  <li key={o.id}>
+                    <button role="menuitemradio" aria-checked={selected === o.id} className={selected === o.id ? 'is-active' : ''} onClick={() => chooseQuality(o.id)}>
+                      {o.label}
+                    </button>
+                  </li>
+                ))}
+                {options.length === 0 && <li className="quality-menu__note">Only one version of this video</li>}
+              </ul>
+            )}
+          </div>
+
+          <button className="pbtn" onClick={spin} aria-label="Rotate video" title="Rotate video (R)">
+            <Icon name="rotate" />
+          </button>
 
           <button className="pbtn" onClick={toggleFullscreen} aria-label="Fullscreen">
             <Icon name={isFull ? 'exitFullscreen' : 'fullscreen'} />

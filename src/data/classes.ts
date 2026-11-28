@@ -10,10 +10,27 @@
  * they finish loading. For 5GB files, host them on storage that supports range
  * requests (almost all do) rather than inside the site bundle.
  */
+export type Rotation = 0 | 90 | 180 | 270;
+
+/** One quality version of the same video (used for manual + auto quality switching). */
+export interface VideoSource {
+  label: string; // e.g. "720p"
+  height: number; // e.g. 720, used to pick the best one for the viewer's network
+  src: string;
+}
+
 export interface Part {
   id: string;
   title: string;
+  /**
+   * A single .mp4, or an HLS playlist (.m3u8) that already contains several qualities.
+   * HLS gives true automatic quality switching (see README).
+   */
   src: string;
+  /** Optional: several .mp4 files of the same video at different qualities. Used instead of `src`. */
+  sources?: VideoSource[];
+  /** Turn the picture clockwise by this many degrees (for videos recorded sideways). */
+  rotate?: Rotation;
   duration?: string; // optional label like "1h 24m"
 }
 
@@ -31,7 +48,8 @@ export const classes: ClassItem[] = [
     title: 'Class 1',
     description: 'Replace this text with what you cover in this class.',
     parts: [
-      { id: 'part-1', title: 'Part 1', src: '/videos/class-1-part-1.mp4' },
+      // Part 1 was recorded sideways, so it is turned 90° clockwise to sit upright.
+      { id: 'part-1', title: 'Part 1', src: '/videos/class-1-part-1.mp4', rotate: 90 },
       { id: 'part-2', title: 'Part 2', src: '/videos/class-1-part-2.mp4' },
       { id: 'part-3', title: 'Part 3', src: '/videos/class-1-part-3.mp4' },
     ],
