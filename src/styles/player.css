@@ -134,9 +134,44 @@
 }
 .speed-menu button { width: 64px; height: 36px; border-radius: 8px; font-weight: 600; }
 .speed-menu button.is-active { background: var(--red); color: #fff; }
-.quality-menu { min-width: 132px; }
-.quality-menu button { width: 100%; padding: 0 10px; white-space: nowrap; text-align: left; }
-.quality-menu__note { padding: 6px 10px 2px; font-size: 12px; color: var(--muted); max-width: 150px; }
+.quality-menu { min-width: 196px; }
+.quality-menu > button { width: 100%; padding: 0 10px; white-space: nowrap; text-align: left; }
+.quality-menu__note { padding: 4px 8px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.quality-menu__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 4px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.quality-stepper { display: flex; align-items: center; gap: 4px; }
+.quality-stepper button {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: var(--well);
+  color: var(--ink);
+}
+.quality-stepper button:disabled { opacity: 0.35; cursor: not-allowed; }
+.quality-menu__divider { height: 1px; background: var(--line); margin: 4px 0; }
+.quality-menu__pills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.quality-menu__pills button {
+  width: 100%;
+  height: 32px;
+  font-size: 12px;
+  border-radius: 8px;
+  background: var(--well);
+  color: var(--ink);
+}
+.quality-menu__pills button.is-active { background: var(--red); color: #fff; }
 
 @media (max-width: 640px) {
   .player { border-radius: 12px; }

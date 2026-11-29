@@ -15,13 +15,29 @@ interface VideoPlayerProps {
   sources?: VideoSource[];
   /** clockwise degrees to turn the picture by default (optional) */
   rotate?: Rotation;
+  /** optional starting timestamp in seconds (from shared link ?t=...) */
+  initialTime?: number;
+  onTimeChange?: (seconds: number) => void;
+  onActiveSrcChange?: (url: string) => void;
   onEnded?: () => void;
 }
 
 const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
+const CLARITIES = ['Standard', 'Sharp', 'Crisp'] as const;
+const CLARITY_KEY = 'tdk:clarity';
 const HIDE_AFTER_MS = 2800;
 
-export default function VideoPlayer({ src, title, storageKey, sources, rotate = 0, onEnded }: VideoPlayerProps) {
+export default function VideoPlayer({
+  src,
+  title,
+  storageKey,
+  sources,
+  rotate = 0,
+  initialTime,
+  onTimeChange,
+  onActiveSrcChange,
+  onEnded,
+}: VideoPlayerProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const hideTimer = useRef<number>();
@@ -41,6 +57,11 @@ export default function VideoPlayer({ src, title, storageKey, sources, rotate = 
   const [isFull, setIsFull] = useState(false);
   const [speedOpen, setSpeedOpen] = useState(false);
   const [qualityOpen, setQualityOpen] = useState(false);
+  const [nativeHeight, setNativeHeight] = useState(0);
+  const [clarity, setClarity] = useState(() => {
+    const saved = Number(store.get(CLARITY_KEY));
+    return saved >= 0 && saved < CLARITIES.length ? saved : 0;
+  });
 
   const posKey = `tdk:pos:${storageKey}`;
   const rotKey = `tdk:rot:${storageKey}`;
@@ -50,12 +71,26 @@ export default function VideoPlayer({ src, title, storageKey, sources, rotate = 
   const degrees = rotate + turns * 90;
   const sideways = degrees % 180 !== 0;
 
-  const { options, selected, setQuality, activeLabel, resume } = useVideoSource(
+  const {
+    options,
+    selected,
+    setQuality,
+    stepQuality,
+    canStepUp,
+    canStepDown,
+    activeLabel,
+    activeSrc,
+    resume,
+  } = useVideoSource(
     videoRef,
     src,
     sources,
     () => { setError(true); setWaiting(false); },
   );
+
+  useEffect(() => {
+    onActiveSrcChange?.(activeSrc);
+  }, [activeSrc, onActiveSrcChange]);
 
   const wake = useCallback(() => {
     setUiVisible(true);
@@ -141,6 +176,14 @@ export default function VideoPlayer({ src, title, storageKey, sources, rotate = 
     setQualityOpen(false);
   };
 
+  const stepClarity = (delta: 1 | -1) => {
+    setClarity((c) => {
+      const next = Math.max(0, Math.min(CLARITIES.length - 1, c + delta));
+      store.set(CLARITY_KEY, String(next));
+      return next;
+    });
+  };
+
   // single tap = play/pause, double tap left/right = skip 10s, double tap middle = fullscreen
   const onSurfaceClick = (e: React.MouseEvent<HTMLDivElement>) => {
     wake();
@@ -180,22 +223,35 @@ export default function VideoPlayer({ src, title, storageKey, sources, rotate = 
   const onLoadedMetadata = () => {
     const v = videoRef.current!;
     setDuration(v.duration);
+    setNativeHeight(v.videoHeight);
     setWaiting(false);
     const r = resume.current;
     if (r) {
       // quality was just switched: carry on from the same second
       resume.current = null;
       v.currentTime = r.time;
+      onTimeChange?.(Math.floor(r.time));
       if (r.play) void v.play().catch(() => undefined);
       return;
     }
+    if (typeof initialTime === 'number' && initialTime > 0 && initialTime < v.duration - 2) {
+      v.currentTime = initialTime;
+      setCurrent(initialTime);
+      onTimeChange?.(Math.floor(initialTime));
+      return;
+    }
     const saved = Number(store.get(posKey));
-    if (saved > 5 && saved < v.duration - 8) v.currentTime = saved; // resume where they stopped
+    if (saved > 5 && saved < v.duration - 8) {
+      v.currentTime = saved; // resume where they stopped
+      setCurrent(saved);
+      onTimeChange?.(Math.floor(saved));
+    }
   };
 
   const onTimeUpdate = () => {
     const v = videoRef.current!;
     setCurrent(v.currentTime);
+    onTimeChange?.(Math.floor(v.currentTime));
     if (v.buffered.length) setBuffered(v.buffered.end(v.buffered.length - 1));
     const now = Date.now();
     if (now - lastSave.current > 3000) {
@@ -220,6 +276,17 @@ export default function VideoPlayer({ src, title, storageKey, sources, rotate = 
       tabIndex={0}
       aria-label={`Video player: ${title}`}
     >
+      <svg width="0" height="0" aria-hidden="true" style={{ position: 'absolute', pointerEvents: 'none' }}>
+        <defs>
+          <filter id="tdk-sharpen-1">
+            <feConvolveMatrix order="3" kernelMatrix="0 -0.25 0 -0.25 2 -0.25 0 -0.25 0" preserveAlpha="true" />
+          </filter>
+          <filter id="tdk-sharpen-2">
+            <feConvolveMatrix order="3" kernelMatrix="0 -0.45 0 -0.45 2.8 -0.45 0 -0.45 0" preserveAlpha="true" />
+          </filter>
+        </defs>
+      </svg>
+
       <video
         ref={videoRef}
         className="player__video"
@@ -227,6 +294,7 @@ export default function VideoPlayer({ src, title, storageKey, sources, rotate = 
           transform: `translate(-50%, -50%) rotate(${degrees}deg)`,
           width: sideways ? '100cqh' : '100cqw',
           height: sideways ? '100cqw' : '100cqh',
+          filter: clarity === 1 ? 'url(#tdk-sharpen-1) contrast(1.04)' : clarity === 2 ? 'url(#tdk-sharpen-2) contrast(1.08)' : undefined,
         }}
         preload="metadata"
         playsInline
@@ -322,28 +390,105 @@ export default function VideoPlayer({ src, title, storageKey, sources, rotate = 
             <button
               className="pbtn pbtn--text pbtn--small"
               onClick={() => { setSpeedOpen(false); setQualityOpen((o) => !o); }}
-              aria-label="Video quality"
+              aria-label="Video resolution and clarity"
               aria-haspopup="menu"
               aria-expanded={qualityOpen}
             >
-              {selected === AUTO ? 'Auto' : activeLabel || 'Auto'}
+              {(selected === AUTO ? (activeLabel || (nativeHeight ? `${nativeHeight}p` : 'Auto')) : activeLabel || 'Auto') +
+                (clarity > 0 ? '+'.repeat(clarity) : '')}
             </button>
             {qualityOpen && (
-              <ul className="speed-menu quality-menu" role="menu">
-                <li>
-                  <button role="menuitemradio" aria-checked={selected === AUTO} className={selected === AUTO ? 'is-active' : ''} onClick={() => chooseQuality(AUTO)}>
-                    Auto{selected === AUTO && activeLabel ? ` · ${activeLabel}` : ''}
-                  </button>
-                </li>
-                {options.map((o) => (
-                  <li key={o.id}>
-                    <button role="menuitemradio" aria-checked={selected === o.id} className={selected === o.id ? 'is-active' : ''} onClick={() => chooseQuality(o.id)}>
-                      {o.label}
+              <div className="speed-menu quality-menu" role="menu">
+                <div className="quality-menu__head">
+                  <span>Resolution</span>
+                  {options.length > 1 && (
+                    <div className="quality-stepper">
+                      <button
+                        type="button"
+                        aria-label="Decrease resolution"
+                        disabled={!canStepDown}
+                        onClick={() => stepQuality(-1)}
+                      >
+                        <Icon name="minus" size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Increase resolution"
+                        disabled={!canStepUp}
+                        onClick={() => stepQuality(1)}
+                      >
+                        <Icon name="plus" size={14} />
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {options.length > 0 ? (
+                  <>
+                    <button
+                      role="menuitemradio"
+                      aria-checked={selected === AUTO}
+                      className={selected === AUTO ? 'is-active' : ''}
+                      onClick={() => chooseQuality(AUTO)}
+                    >
+                      Auto{selected === AUTO && activeLabel ? ` · ${activeLabel}` : ''}
                     </button>
-                  </li>
-                ))}
-                {options.length === 0 && <li className="quality-menu__note">Only one version of this video</li>}
-              </ul>
+                    {options.map((o) => (
+                      <button
+                        key={o.id}
+                        role="menuitemradio"
+                        aria-checked={selected === o.id}
+                        className={selected === o.id ? 'is-active' : ''}
+                        onClick={() => chooseQuality(o.id)}
+                      >
+                        {o.label}
+                      </button>
+                    ))}
+                  </>
+                ) : (
+                  <div className="quality-menu__note">
+                    {nativeHeight ? `Source: ${nativeHeight}p` : 'Single source'}
+                  </div>
+                )}
+
+                <div className="quality-menu__divider" />
+                <div className="quality-menu__head">
+                  <span>Clarity</span>
+                  <div className="quality-stepper">
+                    <button
+                      type="button"
+                      aria-label="Decrease clarity"
+                      disabled={clarity === 0}
+                      onClick={() => stepClarity(-1)}
+                    >
+                      <Icon name="minus" size={14} />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Increase clarity"
+                      disabled={clarity === CLARITIES.length - 1}
+                      onClick={() => stepClarity(1)}
+                    >
+                      <Icon name="plus" size={14} />
+                    </button>
+                  </div>
+                </div>
+                <div className="quality-menu__pills">
+                  {CLARITIES.map((label, idx) => (
+                    <button
+                      key={label}
+                      type="button"
+                      className={clarity === idx ? 'is-active' : ''}
+                      onClick={() => {
+                        setClarity(idx);
+                        store.set(CLARITY_KEY, String(idx));
+                      }}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
             )}
           </div>
 

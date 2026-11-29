@@ -16,6 +16,7 @@ set -euo pipefail
 
 MAX_MB="${MAX_MB:-90}"
 TARGET_MB="${TARGET_MB:-86}"
+MAX_WIDTH_OVERRIDE="${MAX_WIDTH:-}"
 FORCE=0
 ROTATE=""
 POSITIONAL=()
@@ -36,6 +37,10 @@ while [ "$#" -gt 0 ]; do
       ;;
     --max-mb)
       MAX_MB="${2:?Missing max MB}"
+      shift 2
+      ;;
+    --max-width)
+      MAX_WIDTH_OVERRIDE="${2:?Missing max width in px}"
       shift 2
       ;;
     --help|-h)
@@ -118,12 +123,12 @@ compress_one() {
       audio_kbps=64
       audio_rate=44100
       fps=15
-      max_width=1640
+      max_width=1920
     elif [ "$total_kbps" -ge 220 ]; then
       audio_kbps=48
       audio_rate=24000
       fps=8
-      max_width=1640
+      max_width=1920
     elif [ "$total_kbps" -ge 135 ]; then
       audio_kbps=40
       audio_rate=24000
@@ -134,6 +139,10 @@ compress_one() {
       audio_rate=22050
       fps=4
       max_width=1280
+    fi
+
+    if [ -n "$MAX_WIDTH_OVERRIDE" ]; then
+      max_width="$MAX_WIDTH_OVERRIDE"
     fi
 
     video_kbps=$((total_kbps - audio_kbps - 4))

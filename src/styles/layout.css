@@ -180,8 +180,37 @@
 
 /* ---------- watch page ---------- */
 .watch { display: grid; gap: 8px; }
-.watch__title { font-size: clamp(20px, 3vw, 26px); font-weight: 800; margin-top: 18px; letter-spacing: -0.01em; }
+.watch__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  margin-top: 16px;
+}
+.watch__title { font-size: clamp(20px, 3vw, 26px); font-weight: 800; letter-spacing: -0.01em; }
 .watch__title span { color: var(--red); }
+.watch__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: transform 0.12s ease, border-color 0.12s ease;
+}
+@media (hover: hover) { .action-btn:hover { border-color: #cfcfd6; } }
+.action-btn:active { transform: scale(0.97); }
+.action-btn--red { background: var(--red); border-color: var(--red); color: #fff; }
+@media (hover: hover) { .action-btn--red:hover { border-color: var(--red-deep); background: var(--red-deep); } }
+.action-btn.is-copied { background: var(--red-soft); border-color: var(--red); color: var(--red); }
 @media (min-width: 1100px) {
   .watch { grid-template-columns: minmax(0, 1fr) 320px; gap: 36px; align-items: start; }
   .watch__side .section-title { margin-top: 0; }

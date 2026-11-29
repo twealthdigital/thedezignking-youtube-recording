@@ -55,6 +55,7 @@ export function useVideoSource(
   const [options, setOptions] = useState<QualityOption[]>([]);
   const [selected, setSelected] = useState<string>(AUTO);
   const [activeLabel, setActiveLabel] = useState('');
+  const [activeSrc, setActiveSrc] = useState(src);
   const [netTick, setNetTick] = useState(0);
 
   const resume = useRef<ResumePoint | null>(null);
@@ -77,6 +78,7 @@ export function useVideoSource(
     if (mode !== 'hls') return;
     const v = videoRef.current;
     if (!v) return;
+    setActiveSrc(mp4s[0]?.src ?? src);
 
     let cancelled = false;
     void import('hls.js').then(({ default: Hls }) => {
@@ -124,7 +126,7 @@ export function useVideoSource(
       hlsRef.current?.destroy();
       hlsRef.current = null;
     };
-  }, [mode, src, videoRef]);
+  }, [mode, src, mp4s, videoRef]);
 
   // ---- several mp4 files ----
   useEffect(() => {
@@ -145,6 +147,7 @@ export function useVideoSource(
       pick = mp4s.find((s) => s.label === selected) ?? mp4s[0];
     }
     setActiveLabel(pick.label);
+    setActiveSrc(pick.src);
     if (loadedMp4.current === pick.label) return;
 
     if (loadedMp4.current !== null) resume.current = { time: v.currentTime, play: !v.paused };
@@ -188,6 +191,7 @@ export function useVideoSource(
     const v = videoRef.current;
     if (!v) return;
     v.src = src;
+    setActiveSrc(src);
     setActiveLabel('');
   }, [mode, src, videoRef]);
 
@@ -197,5 +201,40 @@ export function useVideoSource(
     if (hlsRef.current) hlsRef.current.currentLevel = id === AUTO ? -1 : Number(id);
   }, []);
 
-  return { options, selected, setQuality, activeLabel, resume };
+  // `options` is sorted highest-first (e.g. 1080p, 720p, 480p, 360p):
+  // stepping resolution UP moves toward index 0; stepping DOWN moves toward options.length - 1.
+  const currentIdx = options.findIndex((o) =>
+    selected === AUTO ? o.label === activeLabel : o.id === selected,
+  );
+  const canStepUp = options.length > 1 && currentIdx > 0;
+  const canStepDown = options.length > 1 && currentIdx >= 0 && currentIdx < options.length - 1;
+
+  const stepQuality = useCallback(
+    (delta: 1 | -1) => {
+      if (options.length <= 1) return;
+      const idx = options.findIndex((o) =>
+        selectedRef.current === AUTO ? o.label === activeLabel : o.id === selectedRef.current,
+      );
+      if (idx < 0) {
+        setQuality(options[0].id);
+        return;
+      }
+      const nextIdx = Math.max(0, Math.min(options.length - 1, idx - delta));
+      if (nextIdx !== idx) setQuality(options[nextIdx].id);
+    },
+    [options, activeLabel, setQuality],
+  );
+
+  return {
+    options,
+    selected,
+    setQuality,
+    stepQuality,
+    canStepUp,
+    canStepDown,
+    activeLabel,
+    activeSrc,
+    mode,
+    resume,
+  };
 }
