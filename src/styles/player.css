@@ -1,6 +1,5 @@
 .player {
   position: relative;
-  container-type: size; /* lets a sideways video be sized from the player box (cqw / cqh) */
   aspect-ratio: 16 / 9;
   background: #000;
   border-radius: var(--r-lg);
@@ -8,20 +7,11 @@
   border: 1px solid var(--line);
   user-select: none;
   -webkit-user-select: none;
+  container-type: size; /* lets the video use cqw/cqh so a sideways video can be turned upright */
 }
 .player--full { border-radius: 0; border: 0; aspect-ratio: auto; width: 100%; height: 100%; }
 
-.player__video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
-/* rotation: the picture is turned with --rot; for 90/270 the box is swapped so it still fills the player */
-.player__video { transform: rotate(var(--rot, 0deg)); }
-.player__video--swap {
-  inset: auto;
-  left: 50%;
-  top: 50%;
-  width: 100cqh;
-  height: 100cqw;
-  transform: translate(-50%, -50%) rotate(var(--rot, 90deg));
-}
+.player__video { position: absolute; left: 50%; top: 50%; width: 100cqw; height: 100cqh; object-fit: contain; background: #000; }
 .player__surface { position: absolute; inset: 0; cursor: pointer; }
 
 .player__big {
@@ -103,6 +93,7 @@
 .pbtn:active { transform: scale(0.97); }
 .pbtn--red { background: var(--red); color: #fff; }
 .pbtn--text { font-weight: 700; font-size: 14px; }
+.pbtn--small { font-size: 13px; min-width: 52px; }
 
 /* seek */
 .seek { padding: 10px 6px; cursor: pointer; touch-action: none; }
@@ -129,7 +120,7 @@
 .vol::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 3px solid var(--red); }
 
 /* speed */
-.player__speed { position: relative; }
+.player__speed, .player__quality { position: relative; }
 .speed-menu {
   position: absolute;
   right: 0;
@@ -141,15 +132,23 @@
   border-radius: 14px;
   border: 1px solid var(--line);
 }
-.speed-menu button { min-width: 64px; padding: 0 12px; white-space: nowrap; height: 36px; border-radius: 8px; font-weight: 600; }
+.speed-menu button { width: 64px; height: 36px; border-radius: 8px; font-weight: 600; }
 .speed-menu button.is-active { background: var(--red); color: #fff; }
+.quality-menu { min-width: 132px; }
+.quality-menu button { width: 100%; padding: 0 10px; white-space: nowrap; text-align: left; }
+.quality-menu__note { padding: 6px 10px 2px; font-size: 12px; color: var(--muted); max-width: 150px; }
 
 @media (max-width: 640px) {
   .player { border-radius: 12px; }
   .player__vol .vol { display: none; }
   .player__bar { left: 6px; right: 6px; bottom: 6px; padding: 6px 8px 6px; border-radius: 12px; }
   .pbtn { min-width: 38px; height: 38px; }
-  .pbtn--skip { display: none; } /* double-tap the video sides to skip instead */
   .player__time { font-size: 12px; padding: 0 2px; }
+  .pbtn--small { min-width: 46px; font-size: 12px; }
   .player__big { width: 68px; height: 68px; border-radius: 16px; }
+}
+
+@media (max-width: 480px) {
+  /* make room for quality + rotate; double-tap on the picture still skips 10s */
+  .player__row .pbtn[aria-label^="Back 10"], .player__row .pbtn[aria-label^="Forward 10"] { display: none; }
 }

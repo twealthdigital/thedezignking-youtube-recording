@@ -38,8 +38,9 @@ const icons = {
   exitFullscreen: <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />,
   rotate: (
     <>
-      <path d="M20 12a8 8 0 1 1-2.8-6.1" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-      <path d="M20.5 3.5v5.2h-5.2" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M20 12a8 8 0 1 1-2.8-6.1" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      <path d="M20.5 3.2v4.6h-4.6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <rect x="8.5" y="9" width="7" height="6" rx="1" fill="currentColor" />
     </>
   ),
   home: <path d="M4 11.2 12 4l8 7.2V19a1.5 1.5 0 0 1-1.5 1.5H15v-5.5H9v5.5H5.5A1.5 1.5 0 0 1 4 19v-7.8Z" fill="currentColor" />,
