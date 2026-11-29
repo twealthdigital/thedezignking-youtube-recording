@@ -35,5 +35,10 @@ Class 1 goes first; add new classes at the bottom. Optional: `thumbnail: '/thumb
      *Auto* picks by the viewer's connection and drops a level if playback keeps stalling.
   3. **One mp4**: plays as is; the menu says there is only one version.
 
-## Keep big videos out of git
-`public/videos/*` is git-ignored. Upload videos to storage (R2, Bunny, S3, VPS) and put the URL in `src`.
+## Videos in git
+GitHub blocks any single file over 100MB, so compress long videos first. Screen recordings shrink a lot:
+```
+ffmpeg -i in.mp4 -c:v libx264 -preset medium -crf 28 -pix_fmt yuv420p -c:a aac -b:a 64k -ac 1 -movflags +faststart out.mp4
+```
+Add `-vf transpose=1` to also turn a sideways video 90° clockwise.
+For lots of viewers or longer videos, move them to storage (R2, Bunny, S3, VPS) and put the URL in `src`.

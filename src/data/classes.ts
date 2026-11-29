@@ -49,8 +49,8 @@ export const classes: ClassItem[] = [
     description: 'Build websites and apps with AI, even if you can’t code.',
     thumbnail: '/thumbs/class-1.jpg',
     parts: [
-      // Part 1 was recorded sideways, so it is turned 90° clockwise to sit upright.
-      { id: 'part-1', title: 'Part 1', src: '/videos/class-1-part-1.mp4', rotate: 90 },
+      // Part 1 was recorded sideways; the turn is baked into the file now, so no `rotate` needed.
+      { id: 'part-1', title: 'Part 1', src: '/videos/class-1-part-1.mp4' },
       { id: 'part-2', title: 'Part 2', src: '/videos/class-1-part-2.mp4' },
       { id: 'part-3', title: 'Part 3', src: '/videos/class-1-part-3.mp4' },
       { id: 'part-4', title: 'Part 4', src: '/videos/class-1-part-4.mp4' },
