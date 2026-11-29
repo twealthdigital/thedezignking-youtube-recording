@@ -35,10 +35,30 @@ Class 1 goes first; add new classes at the bottom. Optional: `thumbnail: '/thumb
      *Auto* picks by the viewer's connection and drops a level if playback keeps stalling.
   3. **One mp4**: plays as is; the menu says there is only one version.
 
-## Videos in git
-GitHub blocks any single file over 100MB, so compress long videos first. Screen recordings shrink a lot:
+## Videos in git & Pull/Push flow
+GitHub blocks any single file over 100 MB, so long recordings must be compressed into a single `< 95 MB` `.mp4` before pushing.
+
+### Automatic pre-push compression & Git hook
+This repo includes:
+- `scripts/compress-video.sh`: computes the exact 2-pass H.264/AAC bitrate from the video's duration so any length recording fits in one `.mp4` under `90 MB` without splitting.
+  ```bash
+  npm run compress
+  # or for a specific file:
+  bash scripts/compress-video.sh path/to/raw.mp4 public/videos/class-1-part-2.mp4
+  ```
+- `.githooks/pre-push`: automatically enabled after `npm install` (or `git config core.hooksPath .githooks`). It compresses any oversized file in `public/videos/` and blocks pushes containing files >= 98 MB or leaked tokens.
+
+### Pull & Push to `main`
+```bash
+# Save your GitHub token locally (stored in ~/.git-credentials, never committed to git):
+bash scripts/git-sync.sh auth
+
+# Pull latest main:
+npm run pull
+
+# Compress oversized videos, commit changes, rebase on origin/main, and push:
+npm run push -- "Add compressed video"
+# or with an env token:
+GITHUB_TOKEN=your_pat_here bash scripts/git-sync.sh push "Add compressed video"
 ```
-ffmpeg -i in.mp4 -c:v libx264 -preset medium -crf 28 -pix_fmt yuv420p -c:a aac -b:a 64k -ac 1 -movflags +faststart out.mp4
-```
-Add `-vf transpose=1` to also turn a sideways video 90° clockwise.
-For lots of viewers or longer videos, move them to storage (R2, Bunny, S3, VPS) and put the URL in `src`.
+For lots of viewers or multi-gigabyte videos, move them to storage (R2, Bunny, S3, VPS) and put the URL in `src`.

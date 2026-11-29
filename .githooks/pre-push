@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# Git pre-push hook:
+# 1. Compresses any oversized video files in public/videos/ (>= 90 MB) before pushing.
+# 2. Blocks any commit in the push range containing files >= 98 MB (GitHub's limit is 100 MB).
+# 3. Blocks accidental commits of GitHub tokens.
+
+set -euo pipefail
+
+ROOT_DIR="$(git rev-parse --show-toplevel)"
+COMPRESS_SCRIPT="$ROOT_DIR/scripts/compress-video.sh"
+HARD_LIMIT_BYTES=98000000
+ZERO_SHA="0000000000000000000000000000000000000000"
+
+# 1. Auto-compress any working-tree video in public/videos/ that is >= 90 MB.
+if [ -x "$COMPRESS_SCRIPT" ] && [ -d "$ROOT_DIR/public/videos" ]; then
+  before_hash=$(find "$ROOT_DIR/public/videos" -maxdepth 2 -type f -name '*.mp4' -exec stat -c '%n:%s:%Y' {} + 2>/dev/null | sort || true)
+  "$COMPRESS_SCRIPT"
+  after_hash=$(find "$ROOT_DIR/public/videos" -maxdepth 2 -type f -name '*.mp4' -exec stat -c '%n:%s:%Y' {} + 2>/dev/null | sort || true)
+
+  if [ "$before_hash" != "$after_hash" ]; then
+    echo "" >&2
+    echo "Pre-push compressed oversized video(s) in public/videos/." >&2
+    echo "Please stage and commit the compressed file(s) before pushing:" >&2
+    echo "  git add public/videos/ && git commit --amend --no-edit" >&2
+    exit 1
+  fi
+fi
+
+# 2. Verify no object in the pushed commits exceeds 98 MB or contains a GitHub PAT.
+check_range() {
+  local range="$1"
+  local oversized
+  oversized=$(git rev-list --objects "$range" \
+    | git cat-file --batch-check='%(objecttype) %(objectname) %(objectsize) %(rest)' \
+    | awk -v limit="$HARD_LIMIT_BYTES" '$1 == "blob" && $3 >= limit { printf "%s (%.1f MB)\n", $4, $3/1000000 }')
+
+  if [ -n "$oversized" ]; then
+    echo "" >&2
+    echo "ERROR: Push blocked because commit history contains file(s) >= 98 MB:" >&2
+    echo "$oversized" >&2
+    echo "" >&2
+    echo "GitHub rejects files over 100 MB. Compress the file with:" >&2
+    echo "  bash scripts/compress-video.sh <file>" >&2
+    echo "and amend/rewrite the commit before pushing." >&2
+    exit 1
+  fi
+
+  local leaked_tokens
+  leaked_tokens=$(git grep -nE 'github_pat_[A-Za-z0-9_]{20,}|ghp_[A-Za-z0-9]{20,}' "$(git rev-list "$range" | head -n 1)" 2>/dev/null || true)
+  if [ -n "$leaked_tokens" ]; then
+    echo "" >&2
+    echo "ERROR: Push blocked — possible GitHub personal access token found in tracked files:" >&2
+    echo "$leaked_tokens" >&2
+    exit 1
+  fi
+}
+
+has_refs=0
+while read -r local_ref local_sha remote_ref remote_sha; do
+  has_refs=1
+  if [ "$local_sha" = "$ZERO_SHA" ]; then
+    continue
+  fi
+  if [ "$remote_sha" = "$ZERO_SHA" ]; then
+    # New branch: check commits not already on origin
+    check_range "${local_sha} --not --remotes"
+  else
+    check_range "${remote_sha}..${local_sha}"
+  fi
+done
+
+if [ "$has_refs" -eq 0 ]; then
+  # Manual invocation check against origin/main
+  if git rev-parse --verify origin/main >/dev/null 2>&1; then
+    check_range "origin/main..HEAD"
+  fi
+fi

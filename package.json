@@ -4,9 +4,14 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "vite --port=3000 --host=0.0.0.0",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "lint": "tsc --noEmit",
+    "preview": "vite preview",
+    "prepare": "git config core.hooksPath .githooks || true",
+    "compress": "bash scripts/compress-video.sh",
+    "pull": "bash scripts/git-sync.sh pull",
+    "push": "bash scripts/git-sync.sh push"
   },
   "dependencies": {
     "hls.js": "^1.7.4",

@@ -4,4 +4,9 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   plugins: [react()],
   build: { target: 'es2020' },
+  server: {
+    port: 3000,
+    host: '0.0.0.0',
+    hmr: process.env.DISABLE_HMR !== 'true',
+  },
 });

@@ -4,3 +4,4 @@ dist
 *.log
 
 # videos are committed, but GitHub blocks any single file over 100MB: compress long videos first (see README)
+public/assets/aistudio/
