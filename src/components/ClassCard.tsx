@@ -1,7 +1,8 @@
 import { memo } from 'react';
 import { Link } from 'react-router-dom';
 import Thumb from './Thumb';
-import Icon from './Icons';
+import PlayButton from './PlayButton';
+import ClassBadge from './ClassBadge';
 import type { ClassItem } from '../data/classes';
 
 function ClassCard({ item }: { item: ClassItem }) {
@@ -10,9 +11,8 @@ function ClassCard({ item }: { item: ClassItem }) {
     <Link to={`/class/${item.id}`} className="card">
       <div className="card__media">
         <Thumb src={item.thumbnail} label={item.title} />
-        <span className="card__play">
-          <Icon name="play" size={22} />
-        </span>
+        <ClassBadge label={item.title} />
+        <PlayButton size={64} />
       </div>
       <div className="card__body">
         <h3>{item.title}</h3>

@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import Icon from '../components/Icons';
 import PartList from '../components/PartList';
 import VideoPlayer from '../components/VideoPlayer';
-import { findClass } from '../data/classes';
+import { findClass, partSources } from '../data/classes';
 import { useTitle } from '../hooks/useTitle';
 import NotFound from './NotFound';
 
@@ -34,11 +34,10 @@ export default function Watch() {
           {/* key gives every part a fresh player */}
           <VideoPlayer
             key={`${item.id}/${part.id}`}
-            src={part.src}
+            sources={partSources(part)}
+            defaultRotate={part.rotate ?? 0}
             title={`${item.title} ${part.title}`}
             storageKey={`${item.id}/${part.id}`}
-            sources={part.sources}
-            rotate={part.rotate}
             onEnded={next ? goNext : undefined}
           />
           <h1 className="watch__title">

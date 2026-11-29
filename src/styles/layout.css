@@ -129,19 +129,6 @@
 .card:active { transform: scale(0.97); }
 
 .card__media { position: relative; aspect-ratio: 16 / 9; border-radius: var(--r-md); overflow: hidden; }
-.card__play {
-  position: absolute;
-  right: 12px;
-  bottom: 12px;
-  width: 44px;
-  height: 44px;
-  display: grid;
-  place-items: center;
-  border-radius: 10px;
-  background: #fff;
-  color: var(--red);
-  border: 1px solid var(--line);
-}
 .card__body { padding: 14px 8px 8px; }
 .card__body h3 { font-size: 20px; font-weight: 700; }
 .card__body p { color: var(--muted); margin-top: 2px; font-size: 14px; }
@@ -149,6 +136,7 @@
 /* ---------- class page ---------- */
 .class-hero { display: grid; gap: 22px; align-items: center; }
 .class-hero__media {
+  position: relative;
   aspect-ratio: 16 / 9;
   border-radius: var(--r-lg);
   overflow: hidden;
@@ -198,3 +186,37 @@
   .watch { grid-template-columns: minmax(0, 1fr) 320px; gap: 36px; align-items: start; }
   .watch__side .section-title { margin-top: 0; }
 }
+
+/* ---------- play button + class badge on banners ---------- */
+.playbtn {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--red);
+  color: #fff;
+  border: 3px solid #fff;
+  pointer-events: none;
+}
+.playbtn svg { margin-left: 3px; } /* optical centering of the triangle */
+
+.badge {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  z-index: 1;
+  padding: 7px 14px;
+  border-radius: 10px;
+  background: var(--red);
+  color: #fff;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.hero-play { position: absolute; inset: 0; display: block; }
+.hero-play:active .playbtn { transform: translate(-50%, -50%) scale(0.94); }
+@media (hover: hover) { .card:hover .playbtn, .hero-play:hover .playbtn { transform: translate(-50%, -50%) scale(1.06); } }
+.playbtn { transition: transform 0.15s ease; }

@@ -2,7 +2,5 @@ node_modules
 dist
 .DS_Store
 *.log
-
-# big video files never go in git: host them on storage/CDN (see README)
 public/videos/*
 !public/videos/.gitkeep

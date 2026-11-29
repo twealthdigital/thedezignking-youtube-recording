@@ -1,6 +1,6 @@
 # Thedezignking
 
-Simple recorded-class streaming site. React + TypeScript + Vite.
+Recorded-class streaming site. React + TypeScript + Vite.
 
 ## Run it
 ```
@@ -10,30 +10,42 @@ npm run build    # production build in /dist
 ```
 
 ## Add videos
-Everything lives in `src/data/classes.ts`. Drop the file in `public/videos/`
-(or use a full URL), then add a part:
+Everything lives in `src/data/classes.ts`. Class 1 first, new classes at the bottom.
+
 ```ts
-{ id: 'part-3', title: 'Part 3', src: '/videos/class-1-part-3.mp4' }
+{ id: 'part-3', title: 'Part 3', src: video('class-1-part-3.mp4') }
 ```
-Class 1 goes first; add new classes at the bottom. Optional: `thumbnail: '/thumbs/class-1.jpg'`, `duration: '1h 24m'`.
+Optional per class: `thumbnail: '/thumbs/class-1.jpg'`. Optional per part: `duration: '1h 24m'`.
 
-## About 5GB videos
-- Use .mp4 (H.264 + AAC) with fast-start so playback begins immediately.
-- Don't host 5GB files on Vercel/Netlify static hosting (hard size limits). Use storage
-  like Cloudflare R2, Bunny, S3, or a VPS, and paste the full URL in `src`.
-- The host must allow range requests (so people can skip around) and CORS is not needed for plain playback.
+### Video recorded sideways (vertical)?
+Add `rotate: 90` to that part (turns it clockwise; `270` = the other way). Viewers also get a
+rotate button in the player (each tap turns it 90°, four taps = a full 360°).
 
-## Player: rotate + quality
-- **Rotate button** (and the `R` key) turns the picture 90° clockwise each press; four presses is a full 360° back to normal.
-  For a video recorded sideways, set `rotate: 90` on its part in `classes.ts` (Class 1 Part 1 already has it).
-  The viewer's own rotation is remembered per video.
-- **Quality menu** has *Auto* plus fixed qualities. Three ways to feed it:
-  1. **HLS (best, true auto)**: `scripts/make-hls.sh part1.mp4 class-1-part-1 cw` makes 1080/720/480/360p,
-     then use `src: '/videos/class-1-part-1/master.m3u8'`. The player follows each viewer's speed automatically
-     (hls.js, loaded only when an HLS video is opened; iPhone Safari uses its built-in HLS).
-  2. **Several mp4 files**: add `sources: [{ label: '720p', height: 720, src: '...' }, ...]` to a part.
-     *Auto* picks by the viewer's connection and drops a level if playback keeps stalling.
-  3. **One mp4**: plays as is; the menu says there is only one version.
+## Where the video files go
+- **On your computer:** `public/videos/`. They are git-ignored on purpose.
+- **Live site:** GitHub refuses any file over 100MB, so big videos can't live in the repo.
+  Upload them to video storage (Cloudflare R2, Bunny, S3...) and set the address once:
 
-## Keep big videos out of git
-`public/videos/*` is git-ignored. Upload videos to storage (R2, Bunny, S3, VPS) and put the URL in `src`.
+  Create a `.env.production` file:
+  ```
+  VITE_VIDEO_BASE=https://your-storage-address/videos
+  ```
+  (or add it as an environment variable in Vercel/Netlify). Every `video('...')` path then points there.
+  The storage must allow range requests (all the big ones do) and CORS for your site's address.
+
+## Quality: Auto + manual
+The quality button shows up once a part has several copies of the file. Make them with ffmpeg:
+```
+bash scripts/make-qualities.sh public/videos/class-1-part-1.mp4            # normal
+bash scripts/make-qualities.sh public/videos/class-1-part-1.mp4 rotate     # recorded sideways
+```
+It prints the line to paste into the part, for example:
+```ts
+qualities: qualitySet('class-1-part-1', [1080,720,480,360]),
+```
+If you used `rotate`, delete `rotate: 90` from that part (the copies are already turned).
+
+How Auto works: before playing it reads about 1MB of the file to measure the viewer's speed (falls back
+to the browser's network info) and starts at a quality that connection can carry. While playing, if the
+video stalls twice in 30 seconds it drops a level; if it runs smoothly with plenty buffered it climbs back
+up. Switching keeps the viewer's place. A viewer can also pick a fixed quality; it's remembered.

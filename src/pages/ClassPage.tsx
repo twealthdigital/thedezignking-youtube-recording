@@ -1,6 +1,8 @@
 import { Link, useParams } from 'react-router-dom';
 import Icon from '../components/Icons';
 import PartList from '../components/PartList';
+import PlayButton from '../components/PlayButton';
+import ClassBadge from '../components/ClassBadge';
 import Thumb from '../components/Thumb';
 import { findClass } from '../data/classes';
 import { useTitle } from '../hooks/useTitle';
@@ -23,6 +25,12 @@ export default function ClassPage() {
       <div className="class-hero">
         <div className="class-hero__media">
           <Thumb src={item.thumbnail} label={item.title} alt={item.title} />
+          <ClassBadge label={item.title} />
+          {first && (
+            <Link to={`/watch/${item.id}/${first.id}`} className="hero-play" aria-label={`Play ${item.title} ${first.title}`}>
+              <PlayButton size={84} />
+            </Link>
+          )}
         </div>
         <div className="class-hero__info">
           <h1 className="page__title">{item.title}</h1>
